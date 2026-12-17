@@ -1,56 +1,78 @@
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.documentElement.classList.add('js');
 
-  // Year in the footer
   const yr = $('#yr');
   if (yr) yr.textContent = new Date().getFullYear();
 
+  // Header shadow once the page scrolls
+  const header = $('[data-header]');
+  const onScroll = () => header && header.classList.toggle('is-scrolled', scrollY > 8);
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // Mobile menu
+  const mnav = $('[data-mobile-nav]');
+  const openBtn = $('[data-menu-open]');
+  const setMenu = (open) => {
+    if (!mnav) return;
+    mnav.hidden = !open;
+    openBtn.setAttribute('aria-expanded', open);
+    document.body.style.overflow = open ? 'hidden' : '';
+    if (open) $('a', mnav).focus(); else openBtn.focus({ preventScroll: true });
+  };
+  if (openBtn) openBtn.addEventListener('click', () => setMenu(true));
+  if (mnav) {
+    $('[data-menu-close]', mnav).addEventListener('click', () => setMenu(false));
+    $$('a', mnav).forEach((a) => a.addEventListener('click', () => { mnav.hidden = true; openBtn.setAttribute('aria-expanded', false); document.body.style.overflow = ''; }));
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && !mnav.hidden) setMenu(false); });
+  }
+
+  // "Your name on the ___": cycle through what Signport signs
+  const words = [
+    ['van', 'Full wraps and signwriting'], ['ute', 'Doors, tailgates and canopies'], ['truck', 'Fleet graphics and decals'],
+    ['shopfront', 'Fascias and illuminated letters'], ['window', 'Window skins and frosting'], ['wall', 'Office and feature walls'],
+    ['trailer', 'Food trailers and caravans'], ['flag', 'Feather flags and banners'], ['skip bin', 'Bin and plant branding'],
+  ];
+  const swap = $('[data-word-swap] .swap__in');
+  const label = $('[data-word-label]');
+  if (swap && label && !calm) {
+    let i = 0;
+    setInterval(() => {
+      if (document.hidden) return;
+      i = (i + 1) % words.length;
+      swap.classList.remove('in');
+      swap.classList.add('out');
+      label.classList.add('fade');
+      setTimeout(() => {
+        swap.textContent = words[i][0];
+        label.textContent = words[i][1];
+        swap.classList.remove('out');
+        swap.classList.add('in');
+        label.classList.remove('fade');
+      }, 340);
+    }, 2400);
+  }
+
   // Reveal on scroll
-  const items = $$('.reveal');
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => {
-        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-      });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
-    items.forEach((el, i) => { el.style.transitionDelay = `${(i % 4) * 70}ms`; io.observe(el); });
-  } else {
-    items.forEach((el) => el.classList.add('in'));
+  const rv = $$('.section-head, .exp-card, .photo-card, .collage, .jobs li, .stats li, .route, .split__photo, .quote, .name, .ticket');
+  if ('IntersectionObserver' in window && !calm) {
+    rv.forEach((el) => el.classList.add('rv'));
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    }), { rootMargin: '0px 0px -6% 0px', threshold: 0.1 });
+    rv.forEach((el, n) => { el.style.transitionDelay = `${(n % 3) * 80}ms`; io.observe(el); });
   }
 
-  // Pause the photo wall rows while off screen (saves battery on phones)
-  const rows = $$('.wall__track');
-  if (rows.length && 'IntersectionObserver' in window) {
-    const wio = new IntersectionObserver((entries) => {
-      entries.forEach((e) => { e.target.style.animationPlayState = e.isIntersecting ? '' : 'paused'; });
-    });
-    rows.forEach((r) => wio.observe(r));
-  }
-
-  // Work filter
-  const btns = $$('.filters button');
-  const tiles = $$('.work .w');
-  btns.forEach((b) => b.addEventListener('click', () => {
-    const f = b.dataset.filter;
-    btns.forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); });
-    tiles.forEach((t) => t.classList.toggle('is-hidden', f !== 'all' && t.dataset.cat !== f));
-  }));
-
-  // Lightbox
-  const lb = $('#lightbox');
-  if (lb && typeof lb.showModal === 'function') {
-    const img = $('img', lb), cap = $('.lb__cap', lb);
-    tiles.forEach((t) => t.addEventListener('click', () => {
-      img.src = t.dataset.full;
-      img.alt = $('img', t).alt;
-      cap.textContent = t.dataset.cap || '';
-      lb.showModal();
+  // Pause the photo wall and marquee while off screen
+  const loops = $$('.wall__track, .marquee__track');
+  if (loops.length && 'IntersectionObserver' in window) {
+    const lio = new IntersectionObserver((entries) => entries.forEach((e) => {
+      e.target.style.animationPlayState = e.isIntersecting ? '' : 'paused';
     }));
-    $('.lb__x', lb).addEventListener('click', () => lb.close());
-    lb.addEventListener('click', (e) => { if (e.target === lb) lb.close(); });
-  } else {
-    tiles.forEach((t) => t.addEventListener('click', () => window.open(t.dataset.full, '_blank')));
+    loops.forEach((r) => lio.observe(r));
   }
 
   // Service links tick the matching option in the quote form
