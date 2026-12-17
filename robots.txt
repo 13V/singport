@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://www.signport.com.au/sitemap.xml
