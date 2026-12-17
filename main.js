@@ -57,7 +57,7 @@
   }
 
   // Reveal on scroll
-  const rv = $$('.section-head, .exp-card, .photo-card, .collage, .jobs li, .stats li, .route, .split__photo, .quote, .name, .ticket');
+  const rv = $$('.section-head, .showcase, .collage, .jobs li, .how__intro, .trades li, .track, .route, .split__photo, .quote, .ticket');
   if ('IntersectionObserver' in window && !calm) {
     rv.forEach((el) => el.classList.add('rv'));
     const io = new IntersectionObserver((entries) => entries.forEach((e) => {
@@ -73,6 +73,42 @@
       e.target.style.animationPlayState = e.isIntersecting ? '' : 'paused';
     }));
     loops.forEach((r) => lio.observe(r));
+  }
+
+  // What we make: one service open at a time, its photos on the stage
+  const show = $('[data-showcase]');
+  if (show) {
+    const items = $$('.svc', show), slides = $$('.stage__slide', show);
+    const wide = matchMedia('(min-width: 1021px)');
+    const open = (i, toggle) => {
+      const closing = toggle && !wide.matches && items[i].classList.contains('is-on');
+      items.forEach((el, n) => {
+        const on = !closing && n === i;
+        el.classList.toggle('is-on', on);
+        $('.svc__head', el).setAttribute('aria-expanded', on);
+      });
+      slides.forEach((el, n) => el.classList.toggle('is-on', n === i));
+    };
+    items.forEach((el, i) => {
+      $('.svc__head', el).addEventListener('click', () => open(i, true));
+      el.addEventListener('mouseenter', () => { if (wide.matches && matchMedia('(hover: hover)').matches) open(i); });
+    });
+  }
+
+  // Process track fills as you scroll past it
+  const track = $('[data-track]');
+  if (track) {
+    const steps = $$('.track__steps li', track);
+    const line = $('.track__line', track);
+    const tick = () => {
+      const r = track.getBoundingClientRect();
+      const p = calm ? 1 : Math.min(1, Math.max(0, (innerHeight * 0.8 - r.top) / (r.height + innerHeight * 0.25)));
+      line.style.setProperty('--p', p.toFixed(3));
+      steps.forEach((li, n) => li.classList.toggle('is-done', p >= n / (steps.length - 1) - 0.02));
+    };
+    addEventListener('scroll', tick, { passive: true });
+    addEventListener('resize', tick);
+    tick();
   }
 
   // Service links tick the matching option in the quote form
