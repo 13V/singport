@@ -30,7 +30,7 @@
 
   // Work filter
   const btns = $$('.filters button');
-  const tiles = $$('#gallery .g');
+  const tiles = $$('.work .w');
   btns.forEach((b) => b.addEventListener('click', () => {
     const f = b.dataset.filter;
     btns.forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); });
